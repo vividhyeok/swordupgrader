@@ -19,9 +19,9 @@ h1,h2,h3,p{margin:0}
 .sword-scene{width:100%;flex:1;min-height:0;max-height:520px;position:relative;display:grid;place-items:center;isolation:isolate}
 .weapon-wrap,.fragment{width:min(100%,min(52dvh,450px));aspect-ratio:1;grid-area:1/1;position:relative}
 .weapon-wrap{z-index:2;display:grid}
-.weapon-art{background-image:url('assets/swords.png');background-size:400% 400%;background-position:0 0;filter:url(#weapon-cutout);aspect-ratio:1}
+.weapon-art{background-image:url('assets/swords.png');background-size:400% 400%;background-position:0 0;filter:var(--weapon-cutout,url(#weapon-cutout));aspect-ratio:1}
 .weapon-wrap>.weapon-art{width:100%;height:100%;grid-area:1/1}
-.heated-art{filter:url(#weapon-cutout) sepia(1) saturate(8) hue-rotate(335deg) brightness(1.8);opacity:0}
+.heated-art{filter:var(--weapon-cutout,url(#weapon-cutout)) sepia(1) saturate(8) hue-rotate(335deg) brightness(1.8);opacity:0}
 .forge-halo{width:80%;aspect-ratio:1;background:radial-gradient(ellipse,#e0a94766,transparent 65%);position:absolute;opacity:0;z-index:0;pointer-events:none}
 .impact-ring{position:absolute;width:210px;aspect-ratio:1;border:2px solid #f5dca9;border-radius:50%;opacity:0;pointer-events:none;z-index:4;box-shadow:0 0 20px #eed39a33}
 .impact-flash{position:absolute;inset:-80px -50px;background:radial-gradient(ellipse at center,#fff0c9,transparent 65%);opacity:0;pointer-events:none;z-index:7}
@@ -42,7 +42,7 @@ h1,h2,h3,p{margin:0}
 .result-announcement.working strong{font-size:20px;color:var(--muted);text-shadow:none}
 .controls{position:relative;z-index:4;width:min(100%,420px);justify-self:center}
 .next-weapon{width:100%;display:flex;align-items:center;gap:10px;background:#ffffff03;border:1px solid #2b3225;border-radius:8px;padding:4px 12px;color:var(--muted);text-align:left;margin-bottom:19px}
-.next-art{width:44px;flex-shrink:0;filter:url(#weapon-cutout) brightness(.7)}
+.next-art{width:44px;flex-shrink:0;filter:var(--weapon-cutout,url(#weapon-cutout)) brightness(.7)}
 .next-weapon>span:nth-child(2){display:flex;align-items:center;gap:12px;flex:1}
 .next-label{font-size:12px;color:#8e9a80}
 .next-weapon strong{font-size:13px;font-weight:500;color:#c2cbb6}
@@ -114,7 +114,7 @@ dialog::backdrop{background:#060906c9;backdrop-filter:blur(7px)}
 .collection-card{padding:10px;background:#22291c;border:1px solid #343f2b;border-radius:9px;min-width:0}
 .collection-card.current{border-color:#a6c975}
 .collection-art{width:100%}
-.collection-card.locked .weapon-art{filter:url(#weapon-cutout) brightness(0);opacity:.45}
+.collection-card.locked .weapon-art{filter:var(--weapon-cutout,url(#weapon-cutout)) brightness(0);opacity:.45}
 .collection-card strong{font-size:12px;display:block;word-break:keep-all}
 .collection-card>span{color:var(--muted);font-size:11px}
 .record-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:25px}

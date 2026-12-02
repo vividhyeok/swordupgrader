@@ -1,0 +1,96 @@
+{
+  "count": 18,
+  "generationStoppedByUser": true,
+  "images": [
+    {
+      "level": 0,
+      "file": "000.webp",
+      "source": "exec-925d8ef5-9fe0-41d7-b55f-39d592104757.png"
+    },
+    {
+      "level": 1,
+      "file": "001.webp",
+      "source": "exec-87ed3bfb-94e0-4ecb-bab8-d7a5474ea9b5.png"
+    },
+    {
+      "level": 2,
+      "file": "002.webp",
+      "source": "exec-fa5a30c3-9db2-415b-b096-3afad583d6e8.png"
+    },
+    {
+      "level": 3,
+      "file": "003.webp",
+      "source": "exec-35a7ede3-511f-4795-87fa-60053ee668d8.png"
+    },
+    {
+      "level": 4,
+      "file": "004.webp",
+      "source": "exec-18ca5f6c-9118-42e5-8000-bd230dc032bf.png"
+    },
+    {
+      "level": 5,
+      "file": "005.webp",
+      "source": "exec-ce587352-c8a2-456c-bd33-cd1b19c24b39.png"
+    },
+    {
+      "level": 6,
+      "file": "006.webp",
+      "source": "exec-9e0e92ae-6eaa-4158-8a19-775ffa5d4ae9.png"
+    },
+    {
+      "level": 7,
+      "file": "007.webp",
+      "source": "exec-c9ca9320-3ca1-47ce-9021-90d1432d4ebb.png"
+    },
+    {
+      "level": 8,
+      "file": "008.webp",
+      "source": "exec-57fd5e21-c56d-4508-af84-89ce83d2d233.png"
+    },
+    {
+      "level": 9,
+      "file": "009.webp",
+      "source": "exec-d9bf3d75-e3b9-4d45-a658-cc8d2a63c20e.png"
+    },
+    {
+      "level": 10,
+      "file": "010.webp",
+      "source": "exec-89f05362-d965-40c5-a4c3-477de68a1603.png"
+    },
+    {
+      "level": 11,
+      "file": "011.webp",
+      "source": "exec-02fbd781-fc31-4b50-9db4-82ff3f8fa464.png"
+    },
+    {
+      "level": 12,
+      "file": "012.webp",
+      "source": "exec-0c1f7975-9dcb-4efe-9e1b-97ed175e92a9.png"
+    },
+    {
+      "level": 13,
+      "file": "013.webp",
+      "source": "exec-c4898ea2-3444-48b8-bdfe-7187ad9f0c5d.png"
+    },
+    {
+      "level": 14,
+      "file": "014.webp",
+      "source": "exec-7814c86b-f347-4d71-b8b8-39b74f8247d3.png"
+    },
+    {
+      "level": 15,
+      "file": "015.webp",
+      "source": "exec-f0074e73-012f-47e4-9946-1c3e62259d8f.png"
+    },
+    {
+      "level": 16,
+      "file": "016.webp",
+      "source": "exec-652347a6-a732-44bd-b542-710086cc1d74.png"
+    },
+    {
+      "level": 17,
+      "file": "017.webp",
+      "source": "exec-1d96d67a-9422-45ee-9b1b-5a67a31901e0.png"
+    }
+  ]
+}

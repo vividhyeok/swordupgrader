@@ -1,0 +1,1 @@
+{"framework":null,"outputDirectory":"dist","buildCommand":"npm run check && npm test","installCommand":"npm install --ignore-scripts --no-audit --no-fund"}

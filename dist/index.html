@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#111410"><meta name="description" content="운은 거들 뿐. 손가락으로 운명을 바꾸는 검 강화 게임, 검생역전.">
+  <title>검생역전 — 운은 거들 뿐.</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="shell">
+    <header><a class="brand" href="./"><span class="brand-mark">⚒</span> 검생역전<span class="edition">SWORD LAB</span></a><div class="header-actions"><button id="sound" class="icon-button" aria-label="소리 켜기" aria-pressed="false">소리 OFF</button><button id="help" class="icon-button" aria-label="게임 방법">?</button></div></header>
+    <nav aria-label="게임 메뉴"><button class="nav-button active" data-page="forge">대장간</button><button class="nav-button" data-page="collection">검 도감 <span id="collection-count">1</span></button><button class="nav-button" data-page="records">내 기록</button><span class="nav-note">100단계. 끝까지 가본 사람?</span></nav>
+    <main id="forge" class="page">
+      <div class="intro"><div><span class="eyebrow">손가락 하나로 인생 역전</span><h1>운은 거들 뿐.<br class="mobile-break"> 강화는 네 손으로.</h1></div><p>대장장이는 퇴근했습니다.<br>이제 당신이 알아서 하세요.</p></div>
+      <div class="game-layout">
+        <section class="forge-panel" aria-label="현재 검">
+          <div class="panel-top"><span><i class="live-dot"></i> 개인 대장간</span><span id="tier">생활용품</span></div>
+          <div class="sword-stage" id="sword-stage"><div class="stage-grid"></div><div class="stage-ring"></div><span class="stage-label">FORGED BY YOUR FINGERTIPS</span><div class="weapon-art" id="weapon" role="img" aria-label="현재 검"></div><span class="floating-note" id="sword-comment">일단 검이라고 우겨봅니다.</span><div id="forge-flash"></div></div>
+          <div class="weapon-info"><div class="level-line"><span class="level" id="level">+0</span><span id="next-level">NEXT +1</span></div><h2 id="weapon-name">주워 온 나무검</h2><p id="weapon-desc">나무도 억울할 수 있습니다.</p><div class="level-progress"><span id="level-progress"></span></div><div class="progress-label"><span>전설까지 100단계</span><span id="progress-text">1 / 100</span></div></div>
+          <div class="upgrade-zone"><div class="ticket-status" id="ticket-status"><span class="ticket-symbol">✳</span><div><strong>강화권이 없습니다</strong><span>오른쪽 미션을 깨고 받아오세요.</span></div></div><button id="upgrade" class="primary-button">미션 깨고 강화권 얻기 <span>✳</span></button><p class="risk" id="risk">강화 실패 시 +0으로 돌아갑니다. 인생은 실전.</p></div>
+        </section>
+        <section class="missions-panel" id="missions"><div class="section-heading"><div><span class="eyebrow">NO 노동, YES 실력</span><h2>오늘의 손가락 면접</h2></div><span class="small-tag">무제한 도전</span></div><p class="section-description">미션 성공 = 강화권 1장. 어려울수록 확률 UP.</p>
+          <div class="difficulty" role="group" aria-label="미션 난이도"><button data-difficulty="easy">살살 <span>쉬움</span></button><button class="selected" data-difficulty="normal">제대로 <span>보통</span></button><button data-difficulty="hard">미쳤다 <span>어려움</span></button></div>
+          <div class="odds-line"><span>이번 난이도 강화 성공률</span><strong id="odds">76–81%</strong></div>
+          <button class="mission-card" data-game="timing"><span class="mission-icon timing-icon">⌁</span><div><span class="mission-category">타이밍</span><h3>거기. 거기! 거기라고!</h3><p>초록 구간에 들어오면 멈추세요.</p><div class="mini-track"><span></span><i></i></div></div><span class="play-icon">▶</span></button>
+          <button class="mission-card" data-game="reaction"><span class="mission-icon reaction-icon">ϟ</span><div><span class="mission-category">반응속도</span><h3>초록불인데 왜 안 눌러</h3><p>초록색이 되는 순간, 바로 탭.</p><div class="mission-meta">성급한 클릭은 탈락입니다.</div></div><span class="play-icon">▶</span></button>
+          <button class="mission-card" data-game="memory"><span class="mission-icon memory-icon">▦</span><div><span class="mission-category">기억력</span><h3>방금 봤는데 까먹음</h3><p>반짝인 순서를 그대로 누르세요.</p><div class="mini-squares"><i></i><i></i><i></i><i></i></div></div><span class="play-icon">▶</span></button>
+          <div class="blacksmith"><span class="smith-face">ಠ_ಠ</span><p id="smith-quote">“실력이 없으면 운이라도 있어야지.<br>둘 다 없으면… 일단 눌러봐.”</p><span class="smith-name">— 무책임 대장장이</span></div>
+        </section>
+      </div>
+      <section class="bottom-strip"><div><span>최고 강화</span><strong id="best-stat">+0</strong></div><div><span>강화 시도</span><strong id="attempts-stat">0회</strong></div><div><span>깨진 멘탈</span><strong id="failures-stat">0회</strong></div><p>검은 부서져도<br>당신의 기록은 남습니다.</p></section>
+    </main>
+    <main id="collection" class="page" hidden><div class="intro"><div><span class="eyebrow">칼은 멋있고 이름은 이상함</span><h1>검 도감</h1></div><p>도달한 검은 영구히 기록됩니다.<br>검이 돌아가도 수집 기록은 그대로.</p></div><div id="collection-grid"></div></main>
+    <main id="records" class="page" hidden><div class="intro"><div><span class="eyebrow">영광과 흑역사의 아카이브</span><h1>내 기록</h1></div><p>이 기기에 저장되는 개인 기록입니다.</p></div><div class="record-summary" id="record-summary"></div><section class="history-panel"><h2>대장간 사건 일지</h2><div id="history"></div></section></main>
+    <footer><span>검생역전 <b>·</b> 운은 거들 뿐.</span><span>가입 없이 플레이 · 이 기기에 자동 저장</span></footer>
+  </div>
+  <dialog id="modal"><div class="modal-top"><span id="modal-tag">FINGER TEST</span><button id="modal-close" class="icon-button" aria-label="닫기">✕</button></div><div id="modal-content"></div></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="app.js"></script>
+</body></html>

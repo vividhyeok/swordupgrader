@@ -1,51 +1,132 @@
 import {DIFFICULTIES,WEAPONS,MAX_LEVEL,weaponIndex,initialState,sanitizeState,chanceFor,grantTicket,upgrade,restore} from './engine.mjs';
 import {AD_CONFIG,requestRewardedAd} from './ads.js';
-const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const STORAGE='sword-life-v1';let state=initialState(),difficulty='normal',busy=false,sound=false,cleanup=null,modalLocked=false,lastFocus=null,audio;
-try{state=sanitizeState(JSON.parse(localStorage.getItem(STORAGE)));}catch{}
-function save(){try{localStorage.setItem(STORAGE,JSON.stringify(state));}catch{toast('저장 공간이 없어 이번 기록은 저장되지 않을 수 있어요.');}}
-function toast(message){$('#toast').textContent=message;$('#toast').classList.add('visible');clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('#toast').classList.remove('visible'),3000);}
-function beep(freq=550,duration=.09){if(!sound)return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume();const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.value=freq;g.gain.setValueAtTime(.045,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+duration);}catch{}}
+import {playForgeFX} from './forge-fx.js';
+import {runMission} from './mission-games.js';
+
+const $=selector=>document.querySelector(selector), $$=selector=>[...document.querySelectorAll(selector)];
+const STORAGE='sword-life-v1',PREFS='sword-life-settings';
+let state=initialState(),prefs={sound:true,vibration:true},difficulty='normal',busy=false,cleanup=null,modalLocked=false,lastFocus=null,backAction=null,audio,announcementTimer;
+try{state=sanitizeState(JSON.parse(localStorage.getItem(STORAGE)));const stored=JSON.parse(localStorage.getItem(PREFS));if(typeof stored?.sound==='boolean')prefs.sound=stored.sound;if(typeof stored?.vibration==='boolean')prefs.vibration=stored.vibration;}catch{}
+const icons={timing:'M3 12h18M8 6v12M16 8v8',reaction:'m13 2-9 12h7l-1 8 10-13h-7Z',memory:'M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z',chevron:'m9 5 7 7-7 7'};
+const icon=(name,cls='')=>`<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[name]}"/></svg>`;
+function save(){try{localStorage.setItem(STORAGE,JSON.stringify(state));}catch{toast('이 기기에 기록을 저장하지 못했어요.');}}
+function savePrefs(){try{localStorage.setItem(PREFS,JSON.stringify(prefs));}catch{}}
+function toast(message){$('#toast').textContent=message;$('#toast').classList.add('visible');clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('#toast').classList.remove('visible'),2400);}
+function initAudio(){if(!prefs.sound)return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();void audio.resume();}catch{}}
+function beep(freq=550,duration=.09,volume=.035,delay=0,type='sine'){
+  if(!prefs.sound)return;initAudio();if(!audio)return;
+  const start=audio.currentTime+delay,o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.setValueAtTime(freq,start);g.gain.setValueAtTime(volume,start);g.gain.exponentialRampToValueAtTime(.001,start+duration);o.connect(g);g.connect(audio.destination);o.start(start);o.stop(start+duration);
+}
+function forgeSound(type,step=0){
+  if(type==='strike'){beep(135+step*25,.18,.045,0,'triangle');beep(1280+step*260,.13,.02,.015);beep(2180,.08,.01,.01);}
+  else if(type==='success'){[523.25,659.25,783.99,1046.5].forEach((f,i)=>beep(f,.5,.035,i*.085));}
+  else {beep(110,.5,.06,0,'triangle');beep(277,.3,.025);beep(146,.4,.025,.06,'sawtooth');}
+}
+function vibrate(pattern){if(prefs.vibration&&navigator.vibrate)navigator.vibrate(pattern);}
 function artStyle(index){return `background-position:${index%4/3*100}% ${Math.floor(index/4)/3*100}%`;}
 function cleanGame(){if(cleanup){cleanup();cleanup=null;}}
-function openModal(html,tag='FINGER TEST',locked=false){cleanGame();if(!$('#modal').open)lastFocus=document.activeElement;$('#modal-content').innerHTML=html;$('#modal-tag').textContent=tag;modalLocked=locked;$('#modal-close').hidden=locked;if(!$('#modal').open)$('#modal').showModal();}
-function closeModal(){if(modalLocked)return;cleanGame();$('#modal').close();lastFocus?.focus();}
-$('#modal-close').onclick=closeModal;$('#modal').addEventListener('cancel',event=>{event.preventDefault();closeModal();});
+function openModal(html,tag='',locked=false,back=null){
+  cleanGame();if(!$('#modal').open)lastFocus=document.activeElement;
+  $('#modal-content').innerHTML=html;$('#modal-tag').textContent=tag;modalLocked=locked;backAction=back;
+  $('#modal-close').hidden=locked;$('#modal-back').hidden=!back||locked;if(!$('#modal').open)$('#modal').showModal();
+  $('#modal-content').scrollTop=0;$('#modal').scrollTop=0;
+}
+function closeModal(){if(modalLocked)return;cleanGame();$('#modal').close();backAction=null;lastFocus?.focus();}
+$('#modal-close').onclick=closeModal;$('#modal-back').onclick=()=>backAction?.();
+$('#modal').addEventListener('cancel',event=>{event.preventDefault();closeModal();});
 function render(){
-  const index=weaponIndex(state.level),weapon=WEAPONS[index];$('#weapon').style.cssText=artStyle(index);$('#weapon').setAttribute('aria-label',weapon[0]);$('#level').textContent=`+${state.level}`;$('#next-level').textContent=state.level===MAX_LEVEL?'MAX LEVEL':`NEXT +${state.level+1}`;$('#weapon-name').textContent=weapon[0];$('#weapon-desc').textContent=weapon[2];$('#sword-comment').textContent=weapon[3];$('#tier').textContent=weapon[1];$('#level-progress').style.width=`${(state.level+1)}%`;$('#progress-text').textContent=`${state.level+1} / 100`;
-  $('#best-stat').textContent=`+${state.best}`;$('#attempts-stat').textContent=`${state.attempts}회`;$('#failures-stat').textContent=`${state.failures}회`;$('#collection-count').textContent=weaponIndex(state.best)+1;
-  const ticket=state.ticket;$('#ticket-status').innerHTML=ticket?`<span class="ticket-symbol" style="color:var(--green)">✳</span><div><strong>${DIFFICULTIES[ticket.difficulty].name} 강화권 · 성공률 ${ticket.chance}%</strong><span>미션 통과 완료. 이제 검의 운명을 결정하세요.</span></div>`:`<span class="ticket-symbol">✳</span><div><strong>${state.level===99?'대장간을 졸업했습니다':'강화권이 없습니다'}</strong><span>${state.level===99?'이걸 진짜 여기까지 만드네. 인정합니다.':'미션을 깨고 받아오세요.'}</span></div>`;
-  $('#upgrade').innerHTML=busy?'검에 인생을 거는 중…':state.level===99?'전설의 완성 · +99':ticket?`+${state.level+1} 강화하기 <span>⚒</span>`:'미션 깨고 강화권 얻기 <span>✳</span>';
-  $('#upgrade').disabled=busy||state.level===99;$('#risk').textContent=ticket?`성공 ${ticket.chance}% · 실패 시 +0 · 실패 직전 단계 광고 복구 선택 가능`:'강화 실패 시 +0으로 돌아갑니다. 인생은 실전.';
-  $('#odds').textContent=`${chanceFor(difficulty,60,state.level)}–${chanceFor(difficulty,100,state.level)}%`;
-  $$('.mission-card').forEach(b=>b.disabled=!!ticket||busy||state.level===99||!!state.recovery);$$('[data-difficulty]').forEach(b=>b.disabled=busy);
-  renderCollection();renderRecords();
+  const index=weaponIndex(state.level),weapon=WEAPONS[index];
+  for(const el of [$('#weapon'),$('#heated-art'),$('#fragment-top'),$('#fragment-bottom')])el.style.backgroundPosition=`${index%4/3*100}% ${Math.floor(index/4)/3*100}%`;
+  $('#weapon').setAttribute('aria-label',weapon[0]);$('#level').textContent=`+${state.level}`;$('#weapon-name').textContent=weapon[0];$('#tier').textContent=weapon[1];$('#best-stat').textContent=`+${state.best}`;$('#collection-count').textContent=`${weaponIndex(state.best)+1}/16`;
+  const next=Math.min(15,index+1),unlock=Math.ceil(next*100/16);$('#next-art').style.cssText=artStyle(next);
+  $('#next-unlock').textContent=index===15?(state.level===99?'+99 완성':'+99 최종 강화'):`+${unlock}에서 해금`;
+  $('#ticket-status').textContent=state.ticket?'강화권 1':'강화권 0';$('#chance-status').textContent=state.ticket?`성공 ${state.ticket.chance}%`:'미션으로 획득';
+  $('#upgrade .upgrade-text').textContent=busy?'강화 중…':state.recovery?'검 복구 선택':state.level===99?'최종 강화 완료':state.ticket?`+${state.level+1} 강화하기`:'강화 준비';
+  $('#risk').textContent=state.level===99?'100단계 완성':state.ticket?'실패 시 +0 · 복구 선택 가능':'성공 +1 · 실패 +0';
+  $('#upgrade').disabled=busy||state.level===99;
+  for(const button of $$('.hud button,.game-menu button,#next-weapon'))button.disabled=busy;
 }
-function renderCollection(){const best=weaponIndex(state.best);$('#collection-grid').innerHTML=WEAPONS.map((w,i)=>{const unlocked=i<=best;return `<article class="collection-card ${unlocked?'':'locked'}"><span>${String(i+1).padStart(2,'0')} / ${unlocked?w[1]:'미발견'}</span><div role="img" aria-label="${unlocked?w[0]:'잠긴 검'}" class="weapon-art collection-art" style="${artStyle(i)}"></div><h3>${unlocked?w[0]:'아직 만나지 못한 검'}</h3><p>+${Math.ceil(i*100/16)} ~ +${Math.min(99,Math.ceil((i+1)*100/16)-1)} 단계</p></article>`;}).join('');}
-function renderRecords(){const rate=state.attempts?Math.round((state.attempts-state.failures)/state.attempts*100):0;$('#record-summary').innerHTML=`<div>최고 강화<strong>+${state.best}</strong></div><div>미션 성공<strong>${state.missions}</strong></div><div>강화 성공률<strong>${rate}%</strong></div>`;$('#history').innerHTML=state.history.length?state.history.map(h=>`<div class="history-row ${h.type}"><strong>${h.type==='success'?`강화 성공 · +${h.from} → +${h.to}`:h.type==='restore'?`검 복구 · +${h.to}로 돌아왔습니다`:`강화 실패 · +${h.from} → +0`}</strong><span>${new Date(h.time).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</span></div>`).join(''):'<p class="empty-history">아직 아무 일도 없었습니다. 곧 많은 일이 생깁니다.</p>';}
-$$('[data-page]').forEach(button=>button.onclick=()=>{$$('.page').forEach(p=>p.hidden=p.id!==button.dataset.page);$$('[data-page]').forEach(b=>b.classList.toggle('active',b===button));});
-$$('[data-difficulty]').forEach(button=>button.onclick=()=>{difficulty=button.dataset.difficulty;$$('[data-difficulty]').forEach(b=>b.classList.toggle('selected',b===button));render();});
-$('#sound').onclick=()=>{sound=!sound;$('#sound').textContent=`소리 ${sound?'ON':'OFF'}`;$('#sound').setAttribute('aria-label',sound?'소리 끄기':'소리 켜기');$('#sound').setAttribute('aria-pressed',sound);beep();};
-$('#help').onclick=()=>openModal(`<h2 class="modal-title">대장장이는 설명도 대충 합니다.</h2><ol class="help-list"><li><b>미션과 난이도를 고르세요.</b><br>타이밍·반응속도·기억력 중 하나만 성공하면 됩니다. 실패해도 검은 그대로예요.</li><li><b>실력으로 강화권을 얻으세요.</b><br>통과 점수 60점 이상. 어려운 미션과 높은 점수일수록 성공 확률이 높아집니다.</li><li><b>강화하세요. 그리고 기도하세요.</b><br>성공하면 +1, 실패하면 +0. 획득한 강화권의 표시 확률로 추첨합니다.</li><li><b>아까운 검은 복구할 수 있어요.</b><br>강화 실패 직전 단계로 복구하거나 +0에서 새로 시작할 수 있습니다.</li></ol><p class="disclosure">기본 확률: 살살 52% / 제대로 76% / 미쳤다 94%<br>점수 보너스 +3~5%p, 강화 10단계마다 −2%p.<br>광고 미연결 버전: 복구는 명시된 체험으로 제공됩니다.<br>기록은 브라우저에 저장돼요. 데이터를 지우면 초기화됩니다.</p><button class="primary-button" id="help-ok">설명 끝. 검 들겠습니다.</button>`,'HOW TO FORGE');
-$('#modal-content').addEventListener('click',e=>{if(e.target.id==='help-ok')closeModal();});
-$$('[data-game]').forEach(button=>button.onclick=()=>startGame(button.dataset.game));
-function startGame(type){if(busy||state.ticket||state.recovery||state.level===99)return;const names={timing:'거기. 거기! 거기라고!',reaction:'초록불인데 왜 안 눌러',memory:'방금 봤는데 까먹음'};const details={timing:'움직이는 흰 선이 초록 구간에 왔을 때 탭하세요. 기회는 한 번!',reaction:'초록색으로 바뀌면 최대한 빨리 탭하세요. 미리 누르면 탈락!',memory:`반짝이는 ${DIFFICULTIES[difficulty].memoryLength}개 순서를 기억하고 그대로 누르세요.`};
-  openModal(`<h2 class="modal-title">${names[type]}</h2><p class="modal-sub">${details[type]}</p><div class="result-box"><span>${DIFFICULTIES[difficulty].name} 난이도 · 통과 60점</span><strong>${chanceFor(difficulty,60,state.level)}–${chanceFor(difficulty,100,state.level)}%</strong></div><button class="primary-button" id="start-test">준비됐습니다</button><p class="game-hint">폰에서는 탭, PC에서는 클릭으로 플레이하세요.</p>`,DIFFICULTIES[difficulty].name.toUpperCase()+' · SKILL CHECK');
-  $('#start-test').onclick=()=>({timing:timingGame,reaction:reactionGame,memory:memoryGame}[type])();
+function clearAnnouncement(){clearTimeout(announcementTimer);for(const a of $('#announcement').getAnimations())a.cancel();$('#announcement').style.opacity='0';$('#announcement').className='result-announcement';}
+function announce(label,level,kind='working'){
+  $('#announcement').className=`result-announcement ${kind}`;$('#result-label').textContent=label;$('#result-level').textContent=level;
+  $('#announcement').style.opacity='1';$('#announcement').style.transform='translateY(0)';
 }
-function finishGame(score,comment){score=Math.round(Math.max(0,Math.min(100,score)));cleanGame();const passed=grantTicket(state,difficulty,score);if(passed){save();beep(880,.15);}else beep(170,.2);render();openModal(`<div class="result-symbol ${passed?'':'bad'}">${passed?'✳':'…'}</div><h2 class="modal-title">${passed?'손가락, 합격입니다.':'손가락도 워밍업이 필요하죠.'}</h2><p class="modal-sub">${comment}<br>${passed?'강화권 1장을 받았습니다.':'검은 멀쩡합니다. 무제한으로 다시 도전하세요.'}</p><div class="result-box"><span>미션 점수 ${score} / 100</span><strong>${passed?`${state.ticket.chance}%`:'탈락'}</strong></div><button class="primary-button" id="result-ok">${passed?'검 강화하러 가기':'다시 도전하기'}</button>`,'MISSION RESULT');$('#result-ok').onclick=closeModal;}
-function timingGame(){const cfg=DIFFICULTIES[difficulty];openModal(`<h2 class="modal-title">초록 구간에서 멈춰!</h2><p class="modal-sub">가운데에 가까울수록 보너스 확률이 높아요.</p><button class="game-pad" id="timing-pad"><div class="timing-track"><span class="timing-target" style="left:${50-cfg.timingWidth/2}%;width:${cfg.timingWidth}%"></span><i class="timing-pointer" id="pointer"></i></div><span>지금 멈추기</span><small>탭 / Space</small></button><p class="game-hint">15초 안에 결정하세요. 흰 선의 중심이 기준입니다.</p>`);let frame,start=performance.now(),position=0,done=false;const draw=now=>{position=(1-Math.cos((now-start)/cfg.timingPeriod*Math.PI*2))*50;$('#pointer').style.left=`calc(${position}% - 2px)`;frame=requestAnimationFrame(draw);};frame=requestAnimationFrame(draw);const stop=()=>{if(done)return;done=true;const dist=Math.abs(position-50)/(cfg.timingWidth/2);finishGame(dist<=1?100-dist*40:0,dist<=1?'대장장이가 방금 살짝 놀랐습니다.':'거기 말고… 그 옆에 초록색이요.');};const onKey=e=>{if(e.code==='Space'){e.preventDefault();if(!e.repeat)stop();}};$('#timing-pad').onpointerdown=e=>{e.preventDefault();stop();};document.addEventListener('keydown',onKey);const timer=setTimeout(()=>{if(!done){done=true;finishGame(0,'고민하는 동안 대장장이가 퇴근했습니다.');}},15000);cleanup=()=>{cancelAnimationFrame(frame);clearTimeout(timer);document.removeEventListener('keydown',onKey);};$('#timing-pad').focus();}
-function reactionGame(){const cfg=DIFFICULTIES[difficulty];openModal(`<h2 class="modal-title">아직이야. 기다려.</h2><p class="modal-sub">초록색으로 바뀌면 탭하세요.</p><button class="game-pad" id="reaction-pad" style="background:#35241d;color:#e9a58c">기다려…<small>빨리 누르면 검도 민망해합니다.</small></button><p class="game-hint">통과 기준 ${cfg.reactionLimit}ms 이하 · 탭 / Space</p>`);let ready=0,done=false,expiry;const timer=setTimeout(()=>{ready=performance.now();$('#reaction-pad').classList.add('ready');$('#reaction-pad').removeAttribute('style');$('#reaction-pad').innerHTML='지금!<small>빨리 탭!</small>';beep(700);expiry=setTimeout(()=>{if(!done){done=true;finishGame(0,'초록불이 너무 오래 기다렸습니다.');}},2500);},1700+Math.random()*2500);const tap=()=>{if(done)return;done=true;if(!ready){finishGame(0,'아직 빨간불이었습니다. 신호는 지켜주세요.');return;}const ms=performance.now()-ready;const score=ms<=cfg.reactionLimit?60+40*Math.max(0,Math.min(1,(cfg.reactionLimit-ms)/(cfg.reactionLimit-130))):0;finishGame(score,`${Math.round(ms)}ms. ${score>=60?'손가락에 터보 달았어요?':'눈에서 손까지 가는 길이 막혔네요.'}`);};$('#reaction-pad').onpointerdown=e=>{e.preventDefault();tap();};const key=e=>{if(e.code==='Space'){e.preventDefault();if(!e.repeat)tap();}};document.addEventListener('keydown',key);cleanup=()=>{clearTimeout(timer);clearTimeout(expiry);document.removeEventListener('keydown',key);};$('#reaction-pad').focus();}
-function memoryGame(){const cfg=DIFFICULTIES[difficulty],sequence=Array.from({length:cfg.memoryLength},()=>Math.floor(Math.random()*4));openModal(`<h2 class="modal-title" id="memory-title">눈으로만 보세요.</h2><p class="modal-sub" id="memory-sub">빛나는 순서를 기억하세요.</p><div class="memory-grid">${[1,2,3,4].map((n,i)=>`<button class="memory-cell" data-cell="${i}" disabled aria-label="${n}번 칸">${n}</button>`).join('')}</div><p class="game-hint" id="memory-count">총 ${sequence.length}번 반짝입니다.</p>`);let timers=[],frame=0,input=0,done=false,accepting=false,start;const later=(fn,ms)=>{const t=setTimeout(fn,ms);timers.push(t);};sequence.forEach((cell,i)=>{later(()=>{const b=$(`[data-cell="${cell}"]`);b.classList.add('lit');beep(350+cell*150);$('#memory-count').textContent=`기억하는 중 ${i+1} / ${sequence.length}`;},500+i*cfg.memorySpeed);later(()=>$(`[data-cell="${cell}"]`)?.classList.remove('lit'),500+i*cfg.memorySpeed+cfg.memorySpeed*.62);});later(()=>{accepting=true;start=performance.now();$('#memory-title').textContent='이제 당신 차례.';$('#memory-sub').textContent='본 순서대로 눌러주세요.';$('#memory-count').textContent=`0 / ${sequence.length}`;$$('[data-cell]').forEach(b=>b.disabled=false);later(()=>{if(!done){done=true;finishGame(0,'기억도 유통기한이 있습니다. 시간 초과!');}},15000);},500+sequence.length*cfg.memorySpeed);$$('[data-cell]').forEach(b=>b.onclick=()=>{if(!accepting||done)return;const cell=Number(b.dataset.cell);if(cell!==sequence[input]){done=true;finishGame(0,`${input}개까지 맞았는데… 방금 기억을 잃었습니다.`);return;}beep(350+cell*150);b.classList.add('lit');later(()=>b.classList.remove('lit'),120);input++;$('#memory-count').textContent=`${input} / ${sequence.length}`;if(input===sequence.length){done=true;const score=100-Math.min(40,(performance.now()-start)/15000*40);finishGame(score,'기억력 이 정도면 비밀번호도 외우겠는데요.');}});cleanup=()=>{timers.forEach(clearTimeout);cancelAnimationFrame(frame);};}
-$('#upgrade').onclick=()=>{
-  if(busy||state.level===99)return;if(!state.ticket){$('#missions').scrollIntoView({behavior:'smooth',block:'start'});toast('미션 하나를 골라 강화권을 얻으세요.');return;}
-  busy=true;render();const result=upgrade(state);save();$('#sword-stage').classList.add('forging'); // Outcome is saved before animation, so refreshing never rerolls it.
-  [0,430,700].forEach((t,i)=>setTimeout(()=>beep(180+i*90,.12),t));setTimeout(()=>{busy=false;$('#sword-stage').classList.remove('forging');$('#sword-stage').classList.add(result.success?'forge-success':'forge-fail');render();setTimeout(()=>$('#sword-stage').classList.remove('forge-success','forge-fail'),750);showUpgradeResult(result);},1400);
-};
-function showUpgradeResult(result){if(result.success){beep(990,.3);openModal(`<div class="weapon-art modal-art" style="${artStyle(weaponIndex(state.level))}"></div><h2 class="modal-title">${state.level===99?'이걸 진짜 해내네.':`+${state.level} 강화 성공!`}</h2><p class="modal-sub">${state.level===99?'100단계 완주. 대장장이가 당신에게 경의를 표합니다.':WEAPONS[weaponIndex(state.level)][3]}</p><button class="primary-button" id="continue">${state.level===99?'전설 감상하기':'한 번만 더. 진짜 한 번만.'}</button>`,'FORGE SUCCESS');$('#continue').onclick=closeModal;}else if(state.recovery){showRecovery();}else{openModal(`<div class="result-symbol bad">+0</div><h2 class="modal-title">원래 +0이었잖아요.</h2><p class="modal-sub">잃을 게 없다는 건 강하다는 뜻입니다.<br>미션을 깨고 다시 도전하세요.</p><button class="primary-button" id="retry-forge">멀쩡한 척 계속하기</button>`,'FORGE FAILED');$('#retry-forge').onclick=closeModal;}}
-function showRecovery(){if(!state.recovery)return;const prev=state.recovery.level;openModal(`<div class="result-symbol bad">+${prev} <span style="font-size:24px">→</span> +0</div><h2 class="modal-title">검이 초심을 되찾았습니다.</h2><p class="modal-sub">당신은 원하지 않았겠지만요.<br>실패 직전 <b>+${prev} 검</b>으로 한 번 복구할 수 있어요.</p><button class="primary-button" id="recover">${AD_CONFIG.adUnitPath?`광고 보고 +${prev} 검 복구`:`복구 체험하고 +${prev} 검 되찾기`}</button><button class="secondary-button" id="abandon">괜찮아요. +0부터 다시 할게요.</button><p class="disclosure">${AD_CONFIG.adUnitPath?'선택한 광고의 보상 조건을 완료하면 복구됩니다. 시청하지 않아도 계속 플레이할 수 있어요.':'현재 실제 광고는 연결되지 않았습니다.<br>아래 복구 체험은 광고를 재생하거나 수익을 발생시키지 않습니다.'}</p>`,'SECOND CHANCE',true);$('#abandon').onclick=()=>{state.recovery=null;save();render();modalLocked=false;closeModal();};$('#recover').onclick=()=>AD_CONFIG.adUnitPath?realAd():demoAd();}
-async function realAd(){const rewardId=state.recovery?.id;if(!rewardId)return;$('#recover').disabled=true;$('#recover').textContent='광고 준비 중…';try{const granted=await requestRewardedAd();if(granted)completeRecovery(rewardId);else{showRecovery();toast('보상 조건을 완료하지 않아 검을 복구하지 않았어요.');}}catch(e){showRecovery();toast(e.message);}}
-function demoAd(){const rewardId=state.recovery?.id;openModal(`<h2 class="modal-title">검 복구 체험</h2><div class="demo-ad"><span>DEMO · 실제 광고 아님</span><h3>대장장이의 사과문</h3><p>“제가 망치를 좀 세게 쳤네요.<br>검은 다시 붙여 드리겠습니다.”</p><div class="demo-count" id="ad-count">5</div></div><p class="disclosure">실제 서비스에서는 이 자리에 보상형 광고가 재생됩니다.<br>체험을 끝내면 실패 직전 검으로 돌아갑니다.</p><button class="primary-button" id="demo-complete" disabled>복구 체험 진행 중…</button><button class="secondary-button" id="cancel-demo">체험 취소</button>`,'RECOVERY PREVIEW',true);let remaining=5,last=performance.now();const timer=setInterval(()=>{const now=performance.now();if(document.visibilityState==='visible')remaining-=(now-last)/1000;last=now;$('#ad-count').textContent=Math.max(0,Math.ceil(remaining));if(remaining<=0){clearInterval(timer);$('#demo-complete').disabled=false;$('#demo-complete').textContent='체험 완료 · 검 복구하기';}},150);cleanup=()=>clearInterval(timer);$('#cancel-demo').onclick=showRecovery;$('#demo-complete').onclick=()=>{if(remaining<=0)completeRecovery(rewardId);};}
-function completeRecovery(rewardId){if(!restore(state,rewardId)){toast('이미 처리된 복구입니다.');return;}save();render();beep(750,.2);modalLocked=false;openModal(`<div class="weapon-art modal-art" style="${artStyle(weaponIndex(state.level))}"></div><h2 class="modal-title">+${state.level}, 돌아왔습니다.</h2><p class="modal-sub">검도 당신도 아무 일 없었던 척.<br>복구는 실패 직전 단계까지만 적용됩니다.</p><button class="primary-button" id="restored">다시 대장간으로</button>`,'SWORD RESTORED');$('#restored').onclick=closeModal;}
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&$('#modal').open&&!modalLocked&&cleanup){cleanGame();openModal('<h2 class="modal-title">잠깐 쉬었다 가죠.</h2><p class="modal-sub">화면을 벗어나 미션을 중단했어요.<br>검은 그대로입니다. 다시 시작하세요.</p><button class="primary-button" id="pause-ok">확인</button>','MISSION PAUSED');$('#pause-ok').onclick=closeModal;}});
+function showMissionSelect(){
+  if(busy)return;if(state.recovery){showRecovery();return;}if(state.level===99){toast('최종 강화를 완료했습니다.');return;}
+  if(state.ticket){toast('강화권을 먼저 사용하세요.');return;}clearAnnouncement();initAudio();
+  const missions=[['timing','타이밍','초록 구간에서 멈추기'],['reaction','반응속도','초록불이 켜지면 탭'],['memory','기억력','반짝인 순서대로 탭']];
+  openModal(`<h2 class="modal-title">강화권 획득</h2><p class="modal-sub">미션 하나를 통과하세요.</p><div class="difficulty" role="group" aria-label="미션 난이도">${Object.entries(DIFFICULTIES).map(([key,cfg])=>`<button data-difficulty="${key}" class="${key===difficulty?'selected':''}" aria-pressed="${key===difficulty}">${cfg.name}<span>${key==='easy'?'쉬움':key==='normal'?'보통':'어려움'}</span></button>`).join('')}</div><div class="mission-list">${missions.map(([key,name,desc])=>`<button class="mission-card" data-game="${key}">${icon(key)}<span><strong>${name}</strong><small>${desc}</small></span>${icon('chevron','chevron')}</button>`).join('')}</div><div class="selection-odds"><span>획득 강화권 성공률</span><strong id="selection-odds"></strong></div>`,'미션 선택');
+  const update=()=>{$('#selection-odds').textContent=`${chanceFor(difficulty,60,state.level)}–${chanceFor(difficulty,100,state.level)}%`;};update();
+  $$('[data-difficulty]').forEach(button=>button.onclick=()=>{difficulty=button.dataset.difficulty;$$('[data-difficulty]').forEach(b=>{b.classList.toggle('selected',b===button);b.setAttribute('aria-pressed',b===button);});beep(460,.04);update();});
+  $$('[data-game]').forEach(button=>button.onclick=()=>startGame(button.dataset.game));
+}
+let activeMission='timing';
+function startGame(type){
+  if(busy||state.ticket||state.recovery||state.level===99)return;activeMission=type;
+  const titles={timing:'초록 구간에서 멈추기',reaction:'초록불이 켜지면 탭',memory:'순서를 기억하세요'};
+  const details={timing:'흰 선이 초록 구간에 왔을 때 한 번 탭.',reaction:`초록불을 보고 ${DIFFICULTIES[difficulty].reactionLimit}ms 안에 탭.`,memory:`${DIFFICULTIES[difficulty].memoryLength}번 반짝인 순서대로 누르세요.`};
+  openModal(`<h2 class="modal-title">${titles[type]}</h2><p class="modal-sub">${details[type]}</p><div class="result-box"><span>${DIFFICULTIES[difficulty].name} · 통과 60점</span><strong>${chanceFor(difficulty,60,state.level)}–${chanceFor(difficulty,100,state.level)}%</strong></div><button class="primary-button" id="start-test">시작</button>`,'미션',false,showMissionSelect);
+  $('#start-test').onclick=()=>{initAudio();runMission(type,{$,$$,DIFFICULTIES,difficulty,openModal,beep,finishGame,setCleanup:fn=>{cleanup=fn;}});};
+}
+function finishGame(score,comment){
+  score=Math.round(Math.max(0,Math.min(100,score)));cleanGame();const passed=grantTicket(state,difficulty,score);if(passed){save();beep(880,.15);}else beep(170,.2);render();
+  openModal(`<div class="result-score ${passed?'':'bad'}">${score}<small>점</small></div><h2 class="modal-title center">${passed?'강화권 획득':'미션 실패'}</h2><p class="modal-sub center">${passed?`강화 성공률 ${state.ticket.chance}%`:'검은 그대로입니다.'}</p><button class="primary-button" id="result-ok">${passed?'바로 강화하기':'다시 도전'}</button>${passed?'':'<button class="secondary-button" id="change-mission">다른 미션 선택</button>'}`,'미션 결과',false,passed?null:showMissionSelect);
+  $('#result-ok').onclick=passed?()=>{closeModal();void performUpgrade();}:()=>startGame(activeMission);
+  if(!passed)$('#change-mission').onclick=showMissionSelect;
+}
+async function performUpgrade(){
+  if(busy||state.level===99)return;if(state.recovery){showRecovery();return;}if(!state.ticket){showMissionSelect();return;}
+  clearAnnouncement();initAudio();busy=true;render();
+  const result=upgrade(state);save(); // Save before animation: refreshing never rerolls an outcome.
+  const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let revealed=false;
+  const reveal=()=>{if(revealed)return;revealed=true;render();};
+  try{
+    await playForgeFX({root:$('#game'),scene:$('#sword-scene'),weapon:$('#weapon-wrap'),heat:$('#heated-art'),halo:$('#forge-halo'),ring:$('#impact-ring'),flash:$('#impact-flash'),particles:$('#particles'),top:$('#fragment-top'),bottom:$('#fragment-bottom'),success:result.success,reducedMotion,onReveal:reveal,onPhase:phase=>{
+      if(phase==='강화 성공')announce('강화 성공',`+${result.to}`,'success');
+      else if(phase==='강화 실패')announce('강화 실패',`+${result.from} → +0`,'failed');
+      else announce(phase,`+${result.from} · +${result.from+1}`,'working');
+    },sound:forgeSound,haptic:vibrate});
+  }catch(error){console.error('Forge animation failed',error);reveal();announce(result.success?'강화 성공':'강화 실패',`+${result.to}`,result.success?'success':'failed');}
+  finally{busy=false;render();}
+  if(!result.success&&state.recovery){announcementTimer=setTimeout(()=>showRecovery(),850);}
+  else{announcementTimer=setTimeout(()=>{if(!busy)clearAnnouncement();},3500);}
+}
+$('#upgrade').onclick=()=>void performUpgrade();$('#missions-button').onclick=showMissionSelect;
+function showCollection(){
+  if(busy)return;clearTimeout(announcementTimer);const best=weaponIndex(state.best),current=weaponIndex(state.level);
+  openModal(`<h2 class="modal-title">검 도감 <span style="color:var(--green)">${best+1}/16</span></h2><p class="modal-sub">도달한 검은 영구 보관됩니다.</p><div class="collection-grid">${WEAPONS.map((w,i)=>`<button class="collection-card ${i>best?'locked':''} ${i===current?'current':''}" data-weapon="${i}" aria-label="${i<=best?w[0]:`미발견 검 +${Math.ceil(i*100/16)}`}"><div class="weapon-art collection-art" style="${artStyle(i)}"></div><strong>${i<=best?w[0]:'미발견'}</strong><span>+${Math.ceil(i*100/16)}${i===current?' · 장착 중':''}</span></button>`).join('')}</div>`,'도감');
+  $$('[data-weapon]').forEach(button=>button.onclick=()=>showWeapon(Number(button.dataset.weapon)));
+}
+function showWeapon(index){
+  const unlocked=index<=weaponIndex(state.best),w=WEAPONS[index],required=Math.ceil(index*100/16);
+  openModal(`<div class="weapon-art modal-art" style="${artStyle(index)}${unlocked?'':';filter:url(#weapon-cutout) brightness(.3)'}"></div><h2 class="modal-title center">${unlocked?w[0]:'미발견 검'}</h2><p class="modal-sub center">${unlocked?w[2]:`+${required} 강화에 도달하면 해금`}</p><button class="primary-button" id="weapon-ok">${unlocked?'확인':'강화하러 가기'}</button>`,'검',false,showCollection);$('#weapon-ok').onclick=closeModal;
+}
+$('#next-weapon').onclick=()=>{if(!busy)showWeapon(Math.min(15,weaponIndex(state.level)+1));};$('#collection-button').onclick=showCollection;
+function showRecords(){
+  if(busy)return;clearTimeout(announcementTimer);
+  openModal(`<h2 class="modal-title">내 기록</h2><div class="record-summary"><div>최고 강화<strong>+${state.best}</strong></div><div>강화 시도<strong>${state.attempts}</strong></div><div>강화 실패<strong>${state.failures}</strong></div></div>${state.history.length?state.history.map(h=>`<div class="history-row ${h.type}"><strong>${h.type==='success'?`성공 +${h.from} → +${h.to}`:h.type==='restore'?`복구 +${h.to}`:`실패 +${h.from} → +0`}</strong><span>${new Date(h.time).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}</span></div>`).join(''):'<p class="empty-history">첫 강화를 기다리는 중</p>'}<p class="disclosure">이 기기에 저장된 기록</p>`,'기록');
+}
+$('#records-button').onclick=showRecords;
+function showSettings(){
+  if(busy)return;clearTimeout(announcementTimer);
+  openModal(`<h2 class="modal-title">설정</h2><div class="setting-row"><span>효과음</span><button class="setting-toggle" id="sound-toggle" aria-label="효과음" aria-pressed="${prefs.sound}"></button></div><div class="setting-row"><span>진동</span><button class="setting-toggle" id="vibration-toggle" aria-label="진동" aria-pressed="${prefs.vibration}"></button></div><button class="text-button" id="help">게임 방법</button>`,'설정');
+  $('#sound-toggle').onclick=()=>{prefs.sound=!prefs.sound;savePrefs();$('#sound-toggle').setAttribute('aria-pressed',prefs.sound);beep();};$('#vibration-toggle').onclick=()=>{prefs.vibration=!prefs.vibration;savePrefs();$('#vibration-toggle').setAttribute('aria-pressed',prefs.vibration);vibrate(20);};$('#help').onclick=showHelp;
+}
+$('#settings').onclick=showSettings;
+function showHelp(){openModal(`<h2 class="modal-title">게임 방법</h2><ol class="help-list"><li>미션을 통과하면 강화권 1장.</li><li>어려운 미션과 높은 점수는 더 높은 확률.</li><li>강화 성공 +1, 실패 +0.</li><li>실패 직전 검은 광고 복구 선택 가능.</li></ol><p class="disclosure">확률: 난이도 기본 52/76/94% + 점수 3~5%p.<br>10강마다 −2%p. 획득한 강화권에 정확한 확률 표시.<br>현재 광고는 체험용이며 수익은 발생하지 않습니다.<br>브라우저 데이터를 지우면 기록도 초기화됩니다.</p>`,'게임 방법',false,showSettings);}
+function showRecovery(){
+  if(!state.recovery||busy)return;clearTimeout(announcementTimer);const previous=state.recovery.level;
+  openModal(`<div class="result-score bad">+0</div><h2 class="modal-title center">검이 초심을 되찾았습니다.</h2><p class="modal-sub center">실패 직전 +${previous} 검을 복구할까요?</p><button class="primary-button" id="recover">${AD_CONFIG.adUnitPath?`광고 보고 +${previous} 복구`:`복구 체험 · +${previous} 되찾기`}</button><button class="secondary-button" id="abandon">+0부터 다시 시작</button><p class="disclosure">${AD_CONFIG.adUnitPath?'광고 보상 조건 완료 시 복구됩니다.':'체험 버전 · 실제 광고 및 수익 없음'}</p>`,'검 복구',true);
+  $('#abandon').onclick=()=>{state.recovery=null;save();render();modalLocked=false;closeModal();clearAnnouncement();};$('#recover').onclick=()=>AD_CONFIG.adUnitPath?realAd():demoAd();
+}
+async function realAd(){const rewardId=state.recovery?.id;if(!rewardId)return;$('#recover').disabled=true;$('#recover').textContent='광고 준비 중…';try{const granted=await requestRewardedAd();if(granted)completeRecovery(rewardId);else{showRecovery();toast('시청이 완료되지 않았어요.');}}catch(error){showRecovery();toast(error.message);}}
+function demoAd(){
+  const rewardId=state.recovery?.id;
+  openModal('<h2 class="modal-title">복구 체험</h2><div class="demo-ad"><span>실제 광고 아님</span><div class="demo-count" id="ad-count">5</div></div><button class="primary-button" id="demo-complete" disabled>체험 진행 중…</button><button class="secondary-button" id="cancel-demo">취소</button>','복구 체험',true);
+  let remaining=5,last=performance.now();const timer=setInterval(()=>{const now=performance.now();if(document.visibilityState==='visible')remaining-=(now-last)/1000;last=now;$('#ad-count').textContent=Math.max(0,Math.ceil(remaining));if(remaining<=0){clearInterval(timer);$('#demo-complete').disabled=false;$('#demo-complete').textContent='검 복구하기';}},150);
+  cleanup=()=>clearInterval(timer);$('#cancel-demo').onclick=showRecovery;$('#demo-complete').onclick=()=>{if(remaining<=0)completeRecovery(rewardId);};
+}
+function completeRecovery(rewardId){if(!restore(state,rewardId)){toast('이미 처리된 복구입니다.');return;}save();render();modalLocked=false;closeModal();forgeSound('success');clearAnnouncement();announce('복구 완료',`+${state.level}`,'success');announcementTimer=setTimeout(clearAnnouncement,2800);}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&$('#modal').open&&!modalLocked&&cleanup){cleanGame();openModal('<h2 class="modal-title">미션 중단</h2><p class="modal-sub">검은 그대로입니다.</p><button class="primary-button" id="pause-ok">다시 선택</button>','미션');$('#pause-ok').onclick=showMissionSelect;}});
 render();if(state.recovery)showRecovery();

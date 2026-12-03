@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {fractureMesh} from '../dist/shatter.js';
+test('fracture polygons cover exactly one sword without holes and keep a solid hilt',()=>{const polygons=fractureMesh(()=>.5);const area=p=>Math.abs(p.reduce((a,v,i)=>{const n=p[(i+1)%p.length];return a+v.x*n.y-n.x*v.y;},0))/2;assert.equal(polygons.length,57);assert.ok(Math.abs(polygons.reduce((s,p)=>s+area(p),0)-1)<1e-10);assert.ok(polygons.every(p=>p.every(v=>v.x>=0&&v.x<=1&&v.y>=0&&v.y<=1)));assert.ok(Math.abs(area(polygons.at(-1))-.38)<1e-10);});

@@ -1,6 +1,12 @@
-Built-in image_gen tool. One 4x4 atlas containing sixteen original weapon renders.
-
-Individual artwork extension, stopped at the user's request after 18 completed swords:
-Built-in image_gen with transparent_background=true. Each call requested ONE isolated premium AAA RPG sword render on a square 1024x1024 canvas; upright, tip up, full sword at 88% canvas height; realistic materials; no aura, particles, floor, characters, labels or UI.
-Subjects progressed through rough oak/cord wood, salvaged rusty iron/leather, clean forged iron, polished steel knight swords. Each material family used five distinct silhouettes: slender short blade/simple guard; tapered double-fuller/forked guard; broad leaf blade/flared guard/ring pommel; long double edge/outward curved guard; stepped masterwork blade/deep engraved layered guard/crown pommel. Completed files are tracked in dist/assets/swords/manifest.json. WebP encoding preserves the original composition and alpha.
-Use case: stylized-concept. Asset type: premium mobile sword upgrade game inventory sprite sheet. Create a polished 2048x2048 square asset containing EXACTLY 16 DIFFERENT individual swords in a precisely aligned 4 by 4 uniform grid. Each sword is centered entirely within its own cell, vertical with blade tip UP, pommel DOWN, full weapon visible with generous 12% padding in every cell, same visual height. Dark near-black flat background #111410 in every cell, NO grid lines, no labels, no text, no UI, no frame. Museum quality detailed realistic 3D fantasy weapon product renders, incredibly crisp steel edges, premium RPG material rendering. NO particles, NO aura, NO surrounding effects, NO characters, just the weapon. Progression read left to right then top to bottom: (1) rough wooden practice sword (2) chipped rusty iron short sword (3) forged simple steel longsword (4) polished knight sword leather handle (5) silver elegant rapier (6) black Damascus sword (7) jade ornament katana (8) bronze dragon hilt falchion (9) royal blue sapphire broadsword (10) ruby golden crusader sword (11) volcanic obsidian greatsword (12) icy translucent crystal sword (13) elaborate moon silver crescent guard sword (14) angelic white platinum sword (15) purple meteorite sword with black hilt (16) ultimate celestial gold ornate sword, still physical solid blade no effects. Keep each blade straight centered vertically with distinct silhouettes and excellent separation between cells. All items rendered with studio lighting, realistic metal, AAA game item art. This is one production sprite atlas, not an image of a game screen.
+검생역전 아트 방향 v4
+- 총 100개의 검은 5열 2행 시트 10장으로 생성하고 개별 투명 WebP로 잘라 사용한다.
+- 목검→철제→단조 강철→상감·세공 순으로 품질을 높인다. 최종 보스·신·날개·거대 보석은 피한다.
+- 환경·소품은 실제 나무, 돌, 철의 질감을 가진 실사풍 비트맵. 메뉴는 동일한 금속 그림 4종.
+- 작은 조작 기호는 SVG, UI와 타격 효과는 CSS/WAAPI, 파손은 실제 검 원화의 Canvas 조각.
+- 생성 도구: 기본 image_gen. 원본·프롬프트는 art/ 아래 보관, 사용 파일은 dist/assets/ 아래.
+- 글꼴: 눈누 프리텐다드, 자체 호스팅, SIL OFL 라이선스 동봉.
+성장 방향 v5 보완
+- 20계열 × 5단계. 첫 단계는 소박하게, 상위는 두꺼운 날·큰 가드·겹강철과 구조 디테일이 축적되도록 구성한다.
+- 최종 사용 시트는 art/sheets-v5. order.json의 순서로 배치하며 late-5/6/9는 각각 +51~60/+61~70/+91~100 보강 원화다.
+- clean-0은 첫 시트 배경 제거. 1~5만 사용하고 6~10은 세검 계열을 배치한다. 시트 경계에 걸친 다른 검 조각은 crop-overspill로 잘라낸다.
+- 20강마다 강화 잔광 색상과 반향 고리를 발전시킨다. 영구 전투 능력치 없이 수집 형태 특성을 표시한다.

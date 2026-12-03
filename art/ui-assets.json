@@ -1,0 +1,11 @@
+{
+  "tool": "built-in image_gen",
+  "prompt": "Premium blacksmith game menu sheet, transparent 2x2 equal cells: settings steel gear, armory crossed swords, training hammer and anvil, hall brass trophy. Warm steel, aged brass, leather, consistent simple silhouettes readable at40px, no letters or frames. Generated with built-in image_gen and cropped to four128pxWebPs.",
+  "source": "menu-sheet.png",
+  "outputs": [
+    "dist/assets/ui/settings.webp",
+    "dist/assets/ui/armory.webp",
+    "dist/assets/ui/training.webp",
+    "dist/assets/ui/hall.webp"
+  ]
+}

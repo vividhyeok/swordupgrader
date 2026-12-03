@@ -1,0 +1,22 @@
+[
+  {
+    "name": "forge-room",
+    "transparent": false,
+    "prompt": "Use case: photorealistic-natural. Asset: wide realistic background plate for a premium blacksmith forging game, landscape 16:9, 2048x1152. A believable modest medieval blacksmith workshop, rough dark stone masonry, soot, weathered timber beams, an orange coal hearth on the LEFT, hanging real iron tools and a dark wooden workbench on the RIGHT, worn stone floor in the lower quarter. Broad uncluttered empty darker central space for compositing the game's main anvil and sword later. NO anvil in this image, NO sword or weapon, NO person, NO text or logo, NO UI. Photographic material detail, natural warm firelight from left with subtle cool ambient fill, cinematic but grounded and used daily, not fantasy palace, not final boss dungeon. Very slight background softness and quiet haze, no dramatic glowing effects. Real stone, real wood, real iron, subtle believable soot and scratches. This should look like a high quality realistic video game environment, never flat vector art, cartoon, illustration or SVG."
+  },
+  {
+    "name": "anvil",
+    "transparent": true,
+    "prompt": "Use case: product-mockup. Asset: photorealistic game prop, one heavy blacksmith steel anvil sitting on a short weathered oak stump bound by two black iron bands. Anvil horn points LEFT, wide flat scuffed steel top, worn forged dark body, honest metal highlights and small dents. Camera from front and slightly above, matching a realistic 3/4 view inside a blacksmith workshop. Warm fire key light from left, soft cool fill from right, dark grounded iron and wood materials. Full object visible, centered, horizontal 2:1 canvas, 90% width, clear margins, no cropping. TRUE transparent background, clean isolated cutout, subtle contact shadow only immediately under the stump. No floor or scenery, no tools, no sword, no person, no text. Photographic PBR realism, absolutely not cartoon, vector, flat shaded or SVG."
+  },
+  {
+    "name": "hammer",
+    "transparent": true,
+    "prompt": "Use case: product-mockup. Asset: one isolated photorealistic blacksmith forging hammer for game animation. Upright handle points DOWN, steel hammer head horizontal at TOP, straight wooden handle aligned at x50%. Full hammer visible, handle long and wrapped with dark worn leather near its lower half, heavy rectangular worn steel head with bright scuffed bevels and dark sides. Camera front with a slight realistic 3/4 view. Warm key light from left and cool fill right. Centered on portrait 2:3 canvas, generous 10% padding, genuine transparent background. No hand, no person, no other tools, no blade, no text, no floor, no scene, no decorative effects. Photographic detailed realistic metal, leather and wood; not cartoon, vector, SVG or illustration."
+  },
+  {
+    "name": "logo",
+    "transparent": true,
+    "prompt": "Use case: logo-brand. Asset: one polished Korean blacksmith game brand wordmark on a TRUE TRANSPARENT background. Wide 3:1 canvas 1536x512. Exact Korean text ONLY: \"검생역전\". All four Hangul syllable blocks must be spelled correctly and highly legible. Bold custom Korean game typography, softly chiseled edges, tasteful aged brass and brushed warm steel material, dark fine outline for readability on dark workshop backgrounds. Compact small blacksmith hammer and simple sword/anvil emblem on the LEFT of the wordmark. The text takes most of the width, strong readable silhouette at small mobile header size. Restrained realistic craft-metal finish, not cartoon, no final boss feel. No crown, wings, skulls, huge gemstones, glow, scenery, tagline, English, additional letters or watermark. Clean close-cropped horizontal logo with generous safe margins around the whole mark."
+  }
+]

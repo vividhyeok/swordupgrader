@@ -1,5 +1,5 @@
 export {WEAPONS,weaponArtwork,nextArtworkLevel} from './weapons.mjs';
-export const MAX_LEVEL=99;
+export const MAX_LEVEL=100;
 export const DIFFICULTIES={
  easy:{name:'살살',timingWidth:30,timingPeriod:2100,reactionLimit:650,memoryLength:4,memorySpeed:700},
  normal:{name:'제대로',timingWidth:19,timingPeriod:1500,reactionLimit:430,memoryLength:6,memorySpeed:480},
@@ -7,23 +7,23 @@ export const DIFFICULTIES={
 };
 export const MISSION_ODDS={reaction:{easy:40,normal:58,hard:72},timing:{easy:52,normal:70,hard:84},memory:{easy:64,normal:82,hard:94}};
 export const MILESTONES=[
- {count:3,title:'억까 입문',reward:'칭호 · 억까 입문',kind:'title'},
- {count:5,title:'망치의 단골손님',reward:'금간 검받침',kind:'pedestal'},
- {count:10,title:'확률의 원수',reward:'불운의 훈장 · 프로필 테두리',kind:'frame'},
- {count:20,title:'대장장이의 천적',reward:'심연 대장간 배경',kind:'background'},
- {count:50,title:'신이 손절한 자',reward:'불운의 왕관',kind:'crown'}
+ {count:3,title:'망치와 안면 튼 사이',reward:'첫 영구 칭호',kind:'title'},
+ {count:5,title:'모루 VIP',reward:'황동 모루 장식',kind:'pedestal'},
+ {count:10,title:'확률의 반대편',reward:'황동 문장 테두리',kind:'frame'},
+ {count:20,title:'대장간 건물주',reward:'푸른 불빛 대장간',kind:'background'},
+ {count:50,title:'검보다 단단한 멘탈',reward:'불운의 왕관',kind:'crown'}
 ];
-export const weaponIndex=level=>Math.max(0,Math.min(99,Math.floor(level)));
+export const weaponIndex=level=>Math.max(0,Math.min(MAX_LEVEL,Math.floor(level)));
 export function initialState(){return {version:2,level:0,best:0,attempts:0,failures:0,missions:0,ticket:null,recovery:null,history:[],failStreak:0,bestFailStreak:0,unlocked:[],pendingRewards:[],activeTitle:0,failRuns:[],currentRun:null};}
 const integer=(v,max=1e7)=>Number.isInteger(v)&&v>=0&&v<=max;
 export function inferStreak(history){let count=0;for(const h of history){if(h.type==='success')break;if(h.type==='fail')count++;}return count;}
 export function sanitizeState(value){
  const s=initialState();if(!value||typeof value!=='object')return s;
- for(const k of ['level','best'])if(integer(value[k],99))s[k]=value[k];s.best=Math.max(s.best,s.level);
+ for(const k of ['level','best'])if(integer(value[k],MAX_LEVEL))s[k]=value[k];s.best=Math.max(s.best,s.level);
  for(const k of ['attempts','failures','missions'])if(integer(value[k]))s[k]=value[k];
- const t=value.ticket;if(t&&integer(t.chance,100)&&t.chance>=1&&integer(t.level,99)&&t.level===s.level&&DIFFICULTIES[t.difficulty])s.ticket={chance:t.chance,level:t.level,difficulty:t.difficulty,game:MISSION_ODDS[t.game]?t.game:'timing'};
- const r=value.recovery;if(r&&integer(r.level,99)&&r.level>0&&s.level===0&&typeof r.id==='string')s.recovery={level:r.level,id:r.id.slice(0,80)};
- if(Array.isArray(value.history))s.history=value.history.filter(x=>x&&['success','fail','restore'].includes(x.type)&&integer(x.from,99)&&integer(x.to,99)&&Number.isFinite(x.time)).slice(0,40).map(x=>({type:x.type,from:x.from,to:x.to,time:x.time}));
+ const t=value.ticket;if(t&&integer(t.chance,100)&&t.chance>=1&&integer(t.level,MAX_LEVEL)&&t.level===s.level&&DIFFICULTIES[t.difficulty])s.ticket={chance:t.chance,level:t.level,difficulty:t.difficulty,game:MISSION_ODDS[t.game]?t.game:'timing'};
+ const r=value.recovery;if(r&&integer(r.level,MAX_LEVEL)&&r.level>0&&s.level===0&&typeof r.id==='string')s.recovery={level:r.level,id:r.id.slice(0,80)};
+ if(Array.isArray(value.history))s.history=value.history.filter(x=>x&&['success','fail','restore'].includes(x.type)&&integer(x.from,MAX_LEVEL)&&integer(x.to,MAX_LEVEL)&&Number.isFinite(x.time)).slice(0,40).map(x=>({type:x.type,from:x.from,to:x.to,time:x.time}));
  s.failStreak=integer(value.failStreak)?value.failStreak:inferStreak(s.history);
  s.bestFailStreak=Math.max(s.failStreak,integer(value.bestFailStreak)?value.bestFailStreak:0);
  s.unlocked=MILESTONES.filter(m=>s.bestFailStreak>=m.count).map(m=>m.count);
